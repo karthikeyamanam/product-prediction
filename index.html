@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Analysis & Prediction Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Fonts for Modern Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- PapaParse for CSV parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <!-- Chart.js for visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation (Optional, keeping it simple with a top header for now to maximize chart space, but let's make a modern sidebar) -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fa-solid fa-chart-line"></i>
+                <span>SalesPro</span>
+            </div>
+            <div class="sidebar-section">
+                <h3>Data Source</h3>
+                <div class="file-upload-wrapper">
+                    <label for="csvFileInput" class="file-upload-button">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Upload CSV
+                    </label>
+                    <input type="file" id="csvFileInput" accept=".csv" class="hidden-input">
+                    <div id="fileNameDisplay" class="file-name">No file selected</div>
+                </div>
+            </div>
+            <div class="sidebar-section controls hidden" id="productControlSection">
+                <h3>Select Product</h3>
+                <div class="custom-select-wrapper">
+                    <select id="productSelect" class="custom-select">
+                        <option value="" disabled selected>Choose a Product...</option>
+                        <!-- Options populated dynamically -->
+                    </select>
+                    <i class="fa-solid fa-chevron-down arrow-icon"></i>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="top-header">
+                <div class="header-titles">
+                    <h1>Product Analysis & Prediction</h1>
+                    <p class="subtitle">Actionable insights for your inventory management</p>
+                </div>
+            </header>
+
+            <!-- Initial State Message -->
+            <div id="initialState" class="state-message active">
+                <i class="fa-regular fa-folder-open icon-large"></i>
+                <h2>Upload data to begin</h2>
+                <p>Please upload your past sales CSV file from the sidebar to start analyzing product performance.</p>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="state-message hidden">
+                <div class="spinner"></div>
+                <h2>Processing Data</h2>
+                <p>Crunching the numbers, please wait...</p>
+            </div>
+
+            <!-- No Product Selected State -->
+            <div id="noProductState" class="state-message hidden">
+               <i class="fa-solid fa-box-open icon-large"></i>
+               <h2>Select a Product</h2>
+               <p>Choose a product from the dropdown in the sidebar to view its past performance and future predictions.</p>
+            </div>
+
+            <!-- Dashboard Content (Hidden until product selected) -->
+            <div id="dashboardContent" class="dashboard-content hidden">
+                
+                <!-- Tab Navigation -->
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="past-sales">
+                        <i class="fa-solid fa-clock-rotate-left"></i> Past Sales Analysis
+                    </button>
+                    <button class="tab-btn" data-tab="prediction">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Future Prediction
+                    </button>
+                    <div class="tab-indicator"></div>
+                </div>
+
+                <!-- Tab Content: Past Sales -->
+                <div id="past-sales" class="tab-pane active fade-in">
+                    
+                    <!-- Metrics Cards -->
+                    <div class="metrics-grid">
+                        <div class="metric-card glass-panel">
+                            <div class="metric-icon"><i class="fa-solid fa-chart-bar"></i></div>
+                            <div class="metric-info">
+                                <h4>Total Units Sold</h4>
+                                <div class="value" id="totalSalesValue">--</div>
+                                <div class="subtext">Year to date</div>
+                            </div>
+                        </div>
+                        <div class="metric-card glass-panel">
+                            <div class="metric-icon highlight-blue"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                            <div class="metric-info">
+                                <h4>Highest Sales Volume</h4>
+                                <div class="value" id="highestSalesValue">--</div>
+                                <div class="subtext">units in a single month</div>
+                            </div>
+                        </div>
+                        <div class="metric-card glass-panel">
+                            <div class="metric-icon highlight-purple"><i class="fa-regular fa-calendar-star"></i></div>
+                            <div class="metric-info">
+                                <h4>Best Performing Month</h4>
+                                <div class="value" id="bestMonthValue">--</div>
+                                <div class="subtext" id="bestMonthSales">-- units</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Main Chart Area -->
+                    <div class="chart-container glass-panel">
+                        <div class="chart-header">
+                            <h3>Monthly Sales Trend</h3>
+                            <span class="badge" id="trendBadge">Analyzing...</span>
+                        </div>
+                        <div class="canvas-wrapper">
+                            <canvas id="pastSalesChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab Content: Prediction -->
+                <div id="prediction" class="tab-pane fade-in">
+                    
+                    <!-- Prediction Summary Cards -->
+                    <div class="prediction-summary-grid">
+                        <div class="glass-panel recommendation-panel" id="recommendationPanel">
+                            <div class="rec-header">
+                                <h3>Inventory Recommendation</h3>
+                                <div class="confidence-badge">High Confidence</div>
+                            </div>
+                            <div class="rec-body">
+                                <div class="status-icon" id="recStatusIcon"><i class="fa-solid fa-circle-check"></i></div>
+                                <div class="rec-text">
+                                    <h2 id="recAction">KEEP IN INVENTORY</h2>
+                                    <p id="recReason">Based on strong consistent sales performance over the past quarter.</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="glass-panel score-panel">
+                            <h3>Predicted Demand Score</h3>
+                            <div class="circular-progress">
+                                <svg viewBox="0 0 100 100">
+                                    <circle class="bg" cx="50" cy="50" r="45"></circle>
+                                    <circle class="progress" cx="50" cy="50" r="45" id="scoreCircle"></circle>
+                                </svg>
+                                <div class="score-value">
+                                    <span id="scoreText">--</span><span class="percent">%</span>
+                                </div>
+                            </div>
+                            <div class="score-label" id="scoreLabel">Moderate Demand Expected</div>
+                        </div>
+                    </div>
+
+                    <!-- Prediction Chart Area -->
+                    <div class="chart-container glass-panel mt-4">
+                        <div class="chart-header">
+                            <h3>Next Month Projection vs Historical Data</h3>
+                            <p class="chart-subtext" id="predictionDetails">Projected based on simple linear regression of the last 3 months.</p>
+                        </div>
+                        <div class="canvas-wrapper">
+                            <canvas id="predictionChart"></canvas>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
